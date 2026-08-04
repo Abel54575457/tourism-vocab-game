@@ -10819,12 +10819,12 @@
                 class: rankClass
             };
         }
-
         function renderLevels() {
             const grid = document.getElementById("levelGrid");
             grid.innerHTML = "";
+            const totalLevels = Object.keys(levels).length;
 
-            for (let lvl = 1; lvl <= Object.keys(levels).length; lvl++) {
+            for (let lvl = 1; lvl <= totalLevels; lvl++) {
                 const data = levels[lvl];
                 const isLocked = lvl > unlockedLevel;
 
@@ -10834,30 +10834,30 @@
                     card.onclick = () => startLevel(lvl);
                 }
 
+                // Get rank text for this level (Same-Grade PK)
+                const rankInfo = getLevelRankInfo(lvl);
+                let rankHtml = "";
+                if (!isLocked) {
+                    if (rankInfo.hasPlayed) {
+                        rankHtml = `<div class="rank-badge ${rankInfo.class}">🏆 同年級排名: 第 ${rankInfo.rank} 名 (${rankInfo.maxScore}分)</div>`;
+                    } else {
+                        rankHtml = `<div class="rank-badge no-score">🏆 同年級排名: 尚未挑戰</div>`;
+                    }
+                }
+
                 card.innerHTML = `
                     <div>
                         <div class="level-name">${data.title}</div>
                         <div class="level-meta">包含 20 題 • 範圍: ${data.pages} ${isLocked ? ' (🔒 需前一關達 85 分以上)' : ''}</div>
+                        ${rankHtml}
                     </div>
                     ${isLocked ? '<div style="font-size: 1.3rem;">🔒</div>' : '<button class="level-btn">挑戰關卡</button>'}
                 `;
                 grid.appendChild(card);
             }
-
-            // // Locked levels processed automatically
-            const card3 = document.createElement("div");
-            card3.className = "level-card locked";
-            card3.innerHTML = `
-                <div>
-                    <div class="level-name">第三關：餐飲業 (第11-12頁)</div>
-                    <div class="level-meta">包含 20 題 • 鎖定中 (測試版尚未開放)</div>
-                </div>
-                <div style="font-size: 1.3rem;">🔒</div>
-            `;
-            grid.appendChild(card3);
         }
 
-        function startLevel(lvlId) {
+        function startLevel(lvlId) { {
             currentLevel = lvlId;
             currentQuestionIdx = 0;
             score = 0;
