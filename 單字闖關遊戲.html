@@ -10889,7 +10889,7 @@
                 
                 if (currentLevel < Object.keys(levels).length) {
                     nextBtn.style.display = "block";
-                    nextBtn.innerText = "挑戰第二關";
+                    nextBtn.innerText = `挑戰第 ${currentLevel + 1} 關`;
                     nextBtn.onclick = () => startLevel(currentLevel + 1);
                 } else {
                     nextBtn.style.display = "none";
