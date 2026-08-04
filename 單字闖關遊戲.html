@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>觀光餐旅業導論 - 單字闖關遊戲 (雲端連網版)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <!-- Load Firebase SDK (Compat Version for simple integration) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.4);
+            --success: #10b981;
+            --error: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 50%, #1e1b4b 0%, var(--bg-color) 80%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            perspective: 1000px;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(16px);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 50px rgba(79, 70, 229, 0.1);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* Forms / Login */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #c7d2fe;
+        }
+
+        select {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+        }
+
+        /* Status & Progress */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 6px 14px;
+            border-radius: 30px;
+            color: #c7d2fe;
+        }
+
+        .score-badge {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #6366f1, #a5b4fc);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        /* Questions */
+        .question-box {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .eng-word {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+            word-wrap: break-word;
+            line-height: 1.2;
+        }
+
+        /* Choices */
+        .choices-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .choice-btn:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .choice-index {
+            width: 26px;
+            height: 26px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.85rem;
+            margin-right: 15px;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .choice-text {
+            flex: 1;
+        }
+
+        .choice-btn.correct {
+            background: rgba(16, 185, 129, 0.15) !important;
+            border-color: var(--success) !important;
+            color: #a7f3d0 !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .choice-btn.correct .choice-index {
+            background: var(--success);
+            color: white;
+        }
+
+        .choice-btn.incorrect {
+            background: rgba(239, 68, 68, 0.15) !important;
+            border-color: var(--error) !important;
+            color: #fca5a5 !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+        }
+
+        .choice-btn.incorrect .choice-index {
+            background: var(--error);
+            color: white;
+        }
+
+        /* Levels grid */
+        .level-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .level-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-card:hover:not(.locked) {
+            background: rgba(79, 70, 229, 0.1);
+            border-color: var(--primary);
+            transform: scale(1.02);
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.15);
+        }
+
+        .level-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .level-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .level-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px var(--primary-glow);
+        }
+
+        .level-card:hover:not(.locked) .level-btn {
+            background: #6366f1;
+        }
+
+        .level-card.locked {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        /* Buttons */
+        .action-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .action-btn:hover {
+            background: #6366f1;
+            transform: translateY(-2px);
+        }
+
+        .action-btn-outline {
+            background: transparent;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+            box-shadow: none;
+        }
+
+        .action-btn-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .result-circle {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 8px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 25px 0;
+        }
+
+        .result-score {
+            font-size: 3.2rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .result-circle.pass {
+            border-color: rgba(16, 185, 129, 0.2);
+            background: rgba(16, 185, 129, 0.05);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.1);
+        }
+        .result-circle.pass .result-score {
+            color: var(--success);
+        }
+
+        .result-circle.fail {
+            border-color: rgba(239, 68, 68, 0.2);
+            background: rgba(239, 68, 68, 0.05);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.1);
+        }
+        .result-circle.fail .result-score {
+            color: var(--error);
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-comment {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .user-info-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .shake { animation: shake 0.3s ease; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .bounce { animation: bounce 0.5s ease; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-card" id="gameCard">
+            <!-- Screen 1: Login Screen -->
+            <div id="loginScreen">
+                <h1>單字闖關遊戲</h1>
+                <div class="subtitle">請選擇您的年級與座號登入</div>
+                
+                <div class="form-group">
+                    <label for="gradeSelect">班級年級</label>
+                    <select id="gradeSelect">
+                        <option value="2">二年級</option>
+                        <option value="3">三年級</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="seatSelect">學生座號</label>
+                    <select id="seatSelect">
+                        <!-- Options generated by JS -->
+                    </select>
+                </div>
+
+                <button class="action-btn" onclick="login()">登入並開始挑戰</button>
+            </div>
+
+            <!-- Screen 2: Level Selector -->
+            <div id="levelScreen" style="display: none;">
+                <div class="user-info-banner">
+                    <span id="userInfoText">二年級 座號 01</span>
+                    <button class="level-btn" style="padding: 4px 8px; font-size: 0.75rem; background: transparent; border: 1px solid rgba(255,255,255,0.2); box-shadow: none;" onclick="logout()">切換帳號</button>
+                </div>
+                <h1>關卡選擇</h1>
+                <div class="subtitle">需獲得 85 分以上才能解鎖下一關</div>
+                
+                <div class="level-grid" id="levelGrid">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Screen 3: Game Board -->
+            <div id="gameScreen" style="display: none;">
+                <div class="status-bar">
+                    <span class="badge" id="gameUserBadge">二年級 01 號</span>
+                    <span class="badge" id="levelBadge">關卡 1</span>
+                    <span class="badge score-badge" id="scoreBadge">得分: 0 / 100</span>
+                </div>
+                
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <div class="question-box">
+                    <div class="eng-word" id="engWord">tourism & hospitality industry</div>
+                    <div style="color: var(--text-muted); font-size: 0.9rem;">請選擇正確的中文翻譯：</div>
+                </div>
+
+                <div class="choices-grid" id="choicesGrid">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Screen 4: Result Screen -->
+            <div id="resultScreen" class="result-screen" style="display: none;">
+                <h1 id="resultTitle">挑戰完成！</h1>
+                <div class="subtitle" id="resultSubtitle">第一關</div>
+                <div style="font-size: 0.95rem; color: #a5b4fc; margin-bottom: 15px; font-weight: bold; text-align: center;" id="resultUserText">二年級 01 號</div>
+                
+                <div class="result-circle" id="resultCircle">
+                    <span class="result-score" id="finalScore">90</span>
+                    <span class="result-label">Points</span>
+                </div>
+
+                <div class="result-comment" id="resultComment">恭喜過關！已成功解鎖下一關！</div>
+                
+                <button class="action-btn" id="nextLevelBtn">挑戰下一關</button>
+                <button class="action-btn action-btn-outline" onclick="showLevelScreen()">返回關卡選單</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ======= 請在此處填入您的 Firebase 設定 =======
+        const firebaseConfig = {
+            apiKey: "AIzaSyAj1xkOZXY4tr2kSBgC1Om2uy_cjvdUncQ",
+            authDomain: "tourism-vocab-game.firebaseapp.com",
+            databaseURL: "https://tourism-vocab-game-default-rtdb.firebaseio.com",
+            projectId: "tourism-vocab-game",
+            storageBucket: "tourism-vocab-game.firebasestorage.app",
+            messagingSenderId: "208895481318",
+            appId: "1:208895481318:web:894ee572bbd5c14362b227",
+            measurementId: "G-SKLPH0K75S"
+        };
+        // =============================================
+
+        // Initialize Firebase (if config is set)
+        let db = null;
+        try {
+            if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+            }
+        } catch (e) {
+            console.error("Firebase init failed", e);
+        }
+
+        // Vocabulary database embedded for Level 1 and Level 2
+        const levels = {
+        "1": {
+                "title": "第一關：觀光餐旅基本觀念 (第6-7頁)",
+                "pages": "第06-07頁",
+                "questions": [
+                        {
+                                "english": "standard operating procedure／SOP",
+                                "chinese": "標準作業流程",
+                                "choices": [
+                                        "全部時間",
+                                        "標準作業流程",
+                                        "休閒，工作之後， 無拘無束的自由活動",
+                                        "會議"
+                                ]
+                        },
+                        {
+                                "english": "Food & Beverage",
+                                "chinese": "餐飲",
+                                "choices": [
+                                        "餐飲",
+                                        "大類－支援服務業之旅行業",
+                                        "文化",
+                                        "休閒時間"
+                                ]
+                        },
+                        {
+                                "english": "Physiology Time",
+                                "chinese": "生理需求時間",
+                                "choices": [
+                                        "會議",
+                                        "大類－住宿及餐飲業之餐飲業",
+                                        "多變性、 易變性、敏感性、市場需求易變性、需求不穩定性、需求彈性",
+                                        "生理需求時間"
+                                ]
+                        },
+                        {
+                                "english": "inseparability／simultaneity",
+                                "chinese": "不可分割性",
+                                "choices": [
+                                        "不可分割性",
+                                        "餐飲業",
+                                        "無形性、不可觸摸性、不可觸及性",
+                                        "古拉丁文，好客招待親切又周到"
+                                ]
+                        },
+                        {
+                                "english": "heterogeneity",
+                                "chinese": "異質性",
+                                "choices": [
+                                        "異質性",
+                                        "文化",
+                                        "新冠肺炎、嚴重特殊傳染性 肺炎",
+                                        "最終產品"
+                                ]
+                        },
+                        {
+                                "english": "food & beverage industry",
+                                "chinese": "餐飲業",
+                                "choices": [
+                                        "餐飲業",
+                                        "住宿",
+                                        "餐旅管理",
+                                        "大類－支援服務業之旅行業"
+                                ]
+                        },
+                        {
+                                "english": "Hospitale",
+                                "chinese": "古拉丁文，好客招待親切又周到",
+                                "choices": [
+                                        "生理需求時間",
+                                        "古拉丁文，好客招待親切又周到",
+                                        "最終產品",
+                                        "標準作業流程"
+                                ]
+                        },
+                        {
+                                "english": "lodging industry",
+                                "chinese": "旅宿業",
+                                "choices": [
+                                        "旅宿業",
+                                        "義務時間",
+                                        "拉丁文，恢復、復原之意",
+                                        "博奕"
+                                ]
+                        },
+                        {
+                                "english": "Tourism",
+                                "chinese": "觀光",
+                                "choices": [
+                                        "觀光",
+                                        "拉丁文，恢復、復原之意",
+                                        "好客精神，對客人親切、熱情款待，引申為餐旅服務業",
+                                        "交通運輸"
+                                ]
+                        },
+                        {
+                                "english": "Recreatio／Refresh／Restore",
+                                "chinese": "拉丁文，恢復、復原之意",
+                                "choices": [
+                                        "工作時間",
+                                        "文化",
+                                        "國立高雄餐旅大學",
+                                        "拉丁文，恢復、復原之意"
+                                ]
+                        },
+                        {
+                                "english": "Leisure Time",
+                                "chinese": "休閒時間",
+                                "choices": [
+                                        "博奕",
+                                        "休閒時間",
+                                        "國立高雄餐旅大學",
+                                        "不可分割性"
+                                ]
+                        },
+                        {
+                                "english": "Recreation",
+                                "chinese": "遊憩，為了恢復精神所做的事（娛樂）；再創造、再充電 後重新出發",
+                                "choices": [
+                                        "遊憩，為了恢復精神所做的事（娛樂）；再創造、再充電 後重新出發",
+                                        "餐旅管理",
+                                        "大類－支援服務業之旅行業",
+                                        "好客精神，對客人親切、熱情款待，引申為餐旅服務業"
+                                ]
+                        },
+                        {
+                                "english": "Culture",
+                                "chinese": "文化",
+                                "choices": [
+                                        "拉丁文，恢復、復原之意",
+                                        "型流感病毒H1N1亞型",
+                                        "文化",
+                                        "回憶"
+                                ]
+                        },
+                        {
+                                "english": "Casino",
+                                "chinese": "博奕",
+                                "choices": [
+                                        "休閒，工作之後， 無拘無束的自由活動",
+                                        "博奕",
+                                        "大類－支援服務業之旅行業",
+                                        "餐飲"
+                                ]
+                        },
+                        {
+                                "english": "National Kaohsiung University of Hospitality and Tourism／ NKUHT",
+                                "chinese": "國立高雄餐旅大學",
+                                "choices": [
+                                        "最終產品",
+                                        "提供離家的人們各項服務",
+                                        "遊憩，為了恢復精神所做的事（娛樂）；再創造、再充電 後重新出發",
+                                        "國立高雄餐旅大學"
+                                ]
+                        },
+                        {
+                                "english": "Leisure Service Industry R",
+                                "chinese": "大類－藝術、娛樂及休閒服務業",
+                                "choices": [
+                                        "無形性、不可觸摸性、不可觸及性",
+                                        "型流感病毒H1N1亞型",
+                                        "觀光",
+                                        "大類－藝術、娛樂及休閒服務業"
+                                ]
+                        },
+                        {
+                                "english": "Working Time",
+                                "chinese": "工作時間",
+                                "choices": [
+                                        "生理需求時間",
+                                        "旅宿業",
+                                        "工作時間",
+                                        "義務時間"
+                                ]
+                        },
+                        {
+                                "english": "hospice",
+                                "chinese": "（法文）招待所，為對旅行者提供照顧和庇護及歇宿之處",
+                                "choices": [
+                                        "（法文）招待所，為對旅行者提供照顧和庇護及歇宿之處",
+                                        "餐飲",
+                                        "國立高雄餐旅大學",
+                                        "最終產品"
+                                ]
+                        },
+                        {
+                                "english": "Licere",
+                                "chinese": "有被允許（To be permitted）、自由（To be free）之意",
+                                "choices": [
+                                        "有被允許（To be permitted）、自由（To be free）之意",
+                                        "異質性",
+                                        "國立高雄餐旅大學",
+                                        "回憶"
+                                ]
+                        },
+                        {
+                                "english": "Lodging",
+                                "chinese": "住宿",
+                                "choices": [
+                                        "旅行",
+                                        "住宿",
+                                        "生知覺風險",
+                                        "交通運輸"
+                                ]
+                        }
+                ]
+        },
+        "2": {
+                "title": "第二關：觀光餐旅從業理念 (第8-9頁)",
+                "pages": "第08-09頁",
+                "questions": [
+                        {
+                                "english": "hotelkeeper",
+                                "chinese": "旅館老闆、經理",
+                                "choices": [
+                                        "社團法人台灣評鑑協會",
+                                        "有限性、易逝性、易壞性、易腐性、易滅性、不可儲存性、 不可保存性",
+                                        "旅館老闆、經理",
+                                        "智力商數"
+                                ]
+                        },
+                        {
+                                "english": "Taiwan Assessment and Evaluation Association",
+                                "chinese": "社團法人台灣評鑑協會",
+                                "choices": [
+                                        "職涯發展",
+                                        "觀光客行為示範影響、觀光客示範效果",
+                                        "職涯規劃",
+                                        "社團法人台灣評鑑協會"
+                                ]
+                        },
+                        {
+                                "english": "Association Of Tour Managers／ATM",
+                                "chinese": "中華民國觀光領隊協會",
+                                "choices": [
+                                        "中華民國觀光領隊協會",
+                                        "職業適性診斷測驗",
+                                        "美麗商數",
+                                        "觀光乘數效應"
+                                ]
+                        },
+                        {
+                                "english": "Tourist Guide Association／ROC",
+                                "chinese": "中華民國觀光導遊協會",
+                                "choices": [
+                                        "中華民國觀光導遊協會",
+                                        "溝通",
+                                        "知識商數",
+                                        "職業道德、職場倫理"
+                                ]
+                        },
+                        {
+                                "english": "hospitality／service",
+                                "chinese": "服務性",
+                                "choices": [
+                                        "情緒商數",
+                                        "旅館老闆",
+                                        "服務性",
+                                        "學習商數"
+                                ]
+                        },
+                        {
+                                "english": "perishability",
+                                "chinese": "有限性、易逝性、易壞性、易腐性、易滅性、不可儲存性、 不可保存性",
+                                "choices": [
+                                        "美麗商數",
+                                        "中華民國觀光領隊協會",
+                                        "台灣海峽兩岸觀光旅遊協會",
+                                        "有限性、易逝性、易壞性、易腐性、易滅性、不可儲存性、 不可保存性"
+                                ]
+                        },
+                        {
+                                "english": "tourism multiplier eﬀect／TME",
+                                "chinese": "觀光乘數效應",
+                                "choices": [
+                                        "社團法人台灣評鑑協會",
+                                        "溝通",
+                                        "觀光乘數效應",
+                                        "合作"
+                                ]
+                        },
+                        {
+                                "english": "host",
+                                "chinese": "主人",
+                                "choices": [
+                                        "顧客的預期",
+                                        "合作",
+                                        "主人",
+                                        "職涯發展"
+                                ]
+                        },
+                        {
+                                "english": "Service Value",
+                                "chinese": "服務的價值",
+                                "choices": [
+                                        "服務的價值",
+                                        "職業道德、職場倫理",
+                                        "學習商數",
+                                        "承載量"
+                                ]
+                        },
+                        {
+                                "english": "coordination",
+                                "chinese": "協調",
+                                "choices": [
+                                        "服務的價值",
+                                        "協調",
+                                        "女主人、旅館老闆娘、空姐、女房東、女領檯員",
+                                        "職業道德、職場倫理"
+                                ]
+                        },
+                        {
+                                "english": "learning quotient／LQ",
+                                "chinese": "學習商數",
+                                "choices": [
+                                        "女主人、旅館老闆娘、空姐、女房東、女領檯員",
+                                        "服務性",
+                                        "學習商數",
+                                        "中華民國旅行業經理人協會"
+                                ]
+                        },
+                        {
+                                "english": "Taiwan Strait Tourism Association",
+                                "chinese": "台灣海峽兩岸觀光旅遊協會",
+                                "choices": [
+                                        "中華民國觀光導遊協會",
+                                        "台灣海峽兩岸觀光旅遊協會",
+                                        "社會雙重性問題",
+                                        "中華民國觀光領隊協會"
+                                ]
+                        },
+                        {
+                                "english": "tourism multiplier eﬀect／TME",
+                                "chinese": "觀光乘數效應",
+                                "choices": [
+                                        "中華民國觀光導遊協會",
+                                        "社會雙重性問題",
+                                        "觀光乘數效應",
+                                        "合作"
+                                ]
+                        },
+                        {
+                                "english": "vision",
+                                "chinese": "長遠願景",
+                                "choices": [
+                                        "定位價值",
+                                        "長遠願景",
+                                        "學習商數",
+                                        "情緒商數"
+                                ]
+                        },
+                        {
+                                "english": "Tourist Guide Association／ROC",
+                                "chinese": "中華民國觀光導遊協會",
+                                "choices": [
+                                        "智力商數",
+                                        "中華民國觀光導遊協會",
+                                        "旅館老闆",
+                                        "職業道德、職場倫理"
+                                ]
+                        },
+                        {
+                                "english": "career development",
+                                "chinese": "職涯發展",
+                                "choices": [
+                                        "職涯管理",
+                                        "協調",
+                                        "職涯發展",
+                                        "觀光客行為示範影響、觀光客示範效果"
+                                ]
+                        },
+                        {
+                                "english": "culture as a commercial commodity",
+                                "chinese": "傳統文化商品化",
+                                "choices": [
+                                        "聯合國旅遊組織",
+                                        "服務性",
+                                        "中華民國旅行業經理人協會",
+                                        "傳統文化商品化"
+                                ]
+                        },
+                        {
+                                "english": "Carrying Capacity",
+                                "chinese": "承載量",
+                                "choices": [
+                                        "合作",
+                                        "職涯管理",
+                                        "承載量",
+                                        "學習商數"
+                                ]
+                        },
+                        {
+                                "english": "Certi/fied Travel Councillor Association／CTCA",
+                                "chinese": "中華民國旅行業經理人協會",
+                                "choices": [
+                                        "中華民國旅行業經理人協會",
+                                        "合作",
+                                        "聯合國旅遊組織",
+                                        "顧客的預期"
+                                ]
+                        },
+                        {
+                                "english": "demonstration eﬀect",
+                                "chinese": "觀光客行為示範影響、觀光客示範效果",
+                                "choices": [
+                                        "觀光客行為示範影響、觀光客示範效果",
+                                        "健康商數",
+                                        "職業適性診斷測驗",
+                                        "職涯管理"
+                                ]
+                        }
+                ]
+        }
+};
+
+        let studentGrade = null;
+        let studentSeat = null;
+        let unlockedLevel = 1;
+
+        let currentLevel = null;
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let userChoicesDisabled = false;
+
+        // Initialize seat select options
+        const seatSelect = document.getElementById("seatSelect");
+        for (let i = 1; i <= 40; i++) {
+            const opt = document.createElement("option");
+            opt.value = i;
+            opt.innerText = `${i} 號`;
+            seatSelect.appendChild(opt);
+        }
+
+        function login() {
+            studentGrade = parseInt(document.getElementById("gradeSelect").value);
+            studentSeat = parseInt(document.getElementById("seatSelect").value);
+
+            const userStr = `${studentGrade === 2 ? '二年級' : '三年級'} 座號 ${studentSeat.toString().padStart(2, '0')} 號`;
+            document.getElementById("userInfoText").innerText = userStr;
+            document.getElementById("gameUserBadge").innerText = userStr;
+            document.getElementById("resultUserText").innerText = userStr;
+
+            // Save session to localStorage
+            localStorage.setItem("studentGrade", studentGrade);
+            localStorage.setItem("studentSeat", studentSeat);
+
+            if (db) {
+                // Fetch progress from Firebase
+                db.ref(`students/grade_${studentGrade}/seat_${studentSeat}`).once('value')
+                .then(snapshot => {
+                    const val = snapshot.val();
+                    if (val && val.unlocked_level) {
+                        unlockedLevel = val.unlocked_level;
+                    } else {
+                        unlockedLevel = 1;
+                        // Initialize student in DB
+                        db.ref(`students/grade_${studentGrade}/seat_${studentSeat}`).set({
+                            unlocked_level: 1
+                        });
+                    }
+                    document.getElementById("loginScreen").style.display = "none";
+                    showLevelScreen();
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("讀取雲端資料失敗，請確認 Firebase 設定與網路連線！");
+                });
+            } else {
+                // Offline fallback (for preview/testing before config is set)
+                unlockedLevel = 1;
+                document.getElementById("loginScreen").style.display = "none";
+                showLevelScreen();
+            }
+        }
+
+        function logout() {
+            studentGrade = null;
+            studentSeat = null;
+            localStorage.removeItem("studentGrade");
+            localStorage.removeItem("studentSeat");
+            document.getElementById("loginScreen").style.display = "block";
+            document.getElementById("levelScreen").style.display = "none";
+            document.getElementById("gameScreen").style.display = "none";
+            document.getElementById("resultScreen").style.display = "none";
+        }
+
+        function showLevelScreen() {
+            if (db) {
+                db.ref(`students/grade_${studentGrade}/seat_${studentSeat}`).once('value')
+                .then(snapshot => {
+                    const val = snapshot.val();
+                    if (val && val.unlocked_level) {
+                        unlockedLevel = val.unlocked_level;
+                    }
+                    renderLevels();
+                    document.getElementById("levelScreen").style.display = "block";
+                    document.getElementById("gameScreen").style.display = "none";
+                    document.getElementById("resultScreen").style.display = "none";
+                });
+            } else {
+                renderLevels();
+                document.getElementById("levelScreen").style.display = "block";
+                document.getElementById("gameScreen").style.display = "none";
+                document.getElementById("resultScreen").style.display = "none";
+            }
+        }
+
+        function renderLevels() {
+            const grid = document.getElementById("levelGrid");
+            grid.innerHTML = "";
+
+            for (let lvl = 1; lvl <= 2; lvl++) {
+                const data = levels[lvl];
+                const isLocked = lvl > unlockedLevel;
+
+                const card = document.createElement("div");
+                card.className = `level-card ${isLocked ? 'locked' : ''}`;
+                if (!isLocked) {
+                    card.onclick = () => startLevel(lvl);
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="level-name">${data.title}</div>
+                        <div class="level-meta">包含 20 題 • 範圍: ${data.pages} ${isLocked ? ' (🔒 需前一關達 85 分以上)' : ''}</div>
+                    </div>
+                    ${isLocked ? '<div style="font-size: 1.3rem;">🔒</div>' : '<button class="level-btn">挑戰關卡</button>'}
+                `;
+                grid.appendChild(card);
+            }
+
+            // Locked level 3 (mock)
+            const card3 = document.createElement("div");
+            card3.className = "level-card locked";
+            card3.innerHTML = `
+                <div>
+                    <div class="level-name">第三關：餐飲業 (第11-12頁)</div>
+                    <div class="level-meta">包含 20 題 • 鎖定中 (測試版尚未開放)</div>
+                </div>
+                <div style="font-size: 1.3rem;">🔒</div>
+            `;
+            grid.appendChild(card3);
+        }
+
+        function startLevel(lvlId) {
+            currentLevel = lvlId;
+            currentQuestionIdx = 0;
+            score = 0;
+            userChoicesDisabled = false;
+
+            document.getElementById("levelScreen").style.display = "none";
+            document.getElementById("gameScreen").style.display = "block";
+            document.getElementById("resultScreen").style.display = "none";
+
+            document.getElementById("levelBadge").innerText = `關卡 ${lvlId} (${levels[lvlId].pages})`;
+            updateScoreBadge();
+            showQuestion();
+        }
+
+        function updateScoreBadge() {
+            document.getElementById("scoreBadge").innerText = `得分: ${score} / 100`;
+        }
+
+        function showQuestion() {
+            userChoicesDisabled = false;
+            const lvl = levels[currentLevel];
+            const q = lvl.questions[currentQuestionIdx];
+
+            // Progress bar
+            const progPct = (currentQuestionIdx / lvl.questions.length) * 100;
+            document.getElementById("progressBar").style.width = `${progPct}%`;
+
+            // English word
+            document.getElementById("engWord").innerText = q.english;
+
+            // Render choices
+            const grid = document.getElementById("choicesGrid");
+            grid.innerHTML = "";
+
+            const indexLetters = ["A", "B", "C", "D"];
+            q.choices.forEach((choice, index) => {
+                const btn = document.createElement("button");
+                btn.className = "choice-btn";
+                btn.onclick = () => selectChoice(choice, btn);
+                btn.innerHTML = `
+                    <span class="choice-index">${indexLetters[index]}</span>
+                    <span class="choice-text">${choice}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectChoice(selectedAnswer, selectedBtn) {
+            if (userChoicesDisabled) return;
+            userChoicesDisabled = true;
+
+            const lvl = levels[currentLevel];
+            const q = lvl.questions[currentQuestionIdx];
+            const isCorrect = (selectedAnswer === q.chinese);
+
+            const buttons = document.querySelectorAll(".choice-btn");
+            buttons.forEach(btn => btn.classList.add("disabled"));
+
+            const card = document.getElementById("gameCard");
+
+            if (isCorrect) {
+                score += 5;
+                selectedBtn.classList.add("correct");
+                selectedBtn.classList.add("bounce");
+                updateScoreBadge();
+            } else {
+                selectedBtn.classList.add("incorrect");
+                card.classList.add("shake");
+                setTimeout(() => card.classList.remove("shake"), 300);
+
+                buttons.forEach(btn => {
+                    const txtNode = btn.querySelector(".choice-text");
+                    if (txtNode && txtNode.innerText === q.chinese) {
+                        btn.classList.add("correct");
+                    }
+                });
+            }
+
+            setTimeout(() => {
+                currentQuestionIdx++;
+                if (currentQuestionIdx < lvl.questions.length) {
+                    showQuestion();
+                } else {
+                    submitScore();
+                }
+            }, 1500);
+        }
+
+        function submitScore() {
+            if (db) {
+                // 1. Submit score history to /scores
+                db.ref("scores").push({
+                    grade: studentGrade,
+                    seat_no: studentSeat,
+                    level: currentLevel,
+                    score: score,
+                    completed_at: firebase.database.ServerValue.TIMESTAMP
+                });
+
+                // 2. Check and unlock next level if score >= 85
+                if (score >= 85 && currentLevel === unlockedLevel) {
+                    const newUnlocked = unlockedLevel + 1;
+                    db.ref(`students/grade_${studentGrade}/seat_${studentSeat}`).update({
+                        unlocked_level: newUnlocked
+                    })
+                    .then(() => {
+                        unlockedLevel = newUnlocked;
+                        showResults(true);
+                    });
+                } else {
+                    showResults(score >= 85);
+                }
+            } else {
+                // Offline fallback results
+                showResults(score >= 85);
+            }
+        }
+
+        function showResults(isPassed) {
+            document.getElementById("gameScreen").style.display = "none";
+            document.getElementById("resultScreen").style.display = "block";
+
+            document.getElementById("resultSubtitle").innerText = levels[currentLevel].title;
+            document.getElementById("finalScore").innerText = score;
+
+            const circle = document.getElementById("resultCircle");
+            const commentNode = document.getElementById("resultComment");
+            const nextBtn = document.getElementById("nextLevelBtn");
+
+            if (isPassed) {
+                circle.className = "result-circle pass";
+                document.getElementById("resultTitle").innerText = "挑戰成功！";
+                commentNode.innerText = "恭喜通過！已成功解鎖下一關！";
+                commentNode.style.color = "var(--success)";
+                
+                if (currentLevel < 2) {
+                    nextBtn.style.display = "block";
+                    nextBtn.innerText = "挑戰第二關";
+                    nextBtn.onclick = () => startLevel(currentLevel + 1);
+                } else {
+                    nextBtn.style.display = "none";
+                }
+            } else {
+                circle.className = "result-circle fail";
+                document.getElementById("resultTitle").innerText = "挑戰失敗！";
+                commentNode.innerText = "未達 85 分，無法通過本關。請再接再厲！";
+                commentNode.style.color = "var(--error)";
+                
+                nextBtn.style.display = "block";
+                nextBtn.innerText = "重新挑戰本關";
+                nextBtn.onclick = () => startLevel(currentLevel);
+            }
+        }
+
+        // Auto-login on load if session exists
+        window.onload = () => {
+            const savedGrade = localStorage.getItem("studentGrade");
+            const savedSeat = localStorage.getItem("studentSeat");
+            if (savedGrade && savedSeat) {
+                document.getElementById("gradeSelect").value = savedGrade;
+                document.getElementById("seatSelect").value = savedSeat;
+                login();
+            }
+        };
+    </script>
+</body>
+</html>
