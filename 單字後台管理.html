@@ -219,20 +219,19 @@
                     <button class="tab-btn" id="tab3" onclick="switchGrade(3)">三年級</button>
                 </div>
                 
-                <div>
-                    <input type="text" class="search-box" id="searchBox" placeholder="搜尋座號 (例如: 12)..." oninput="filterData()">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <select id="levelViewSelect" onchange="switchLevelView()" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 10px 15px; border-radius: 12px; font-size: 0.95rem; outline: none; cursor: pointer;">
+                        <option value="all">總覽 (所有學生目前進度)</option>\n                        <option value="1">第 01 關 (第06-07頁)</option>\n                        <option value="2">第 02 關 (第08-09頁)</option>\n                        <option value="3">第 03 關 (第10-11頁)</option>\n                        <option value="4">第 04 關 (第12-13頁)</option>\n                        <option value="5">第 05 關 (第14-15頁)</option>\n                        <option value="6">第 06 關 (第16-17頁)</option>\n                        <option value="7">第 07 關 (第18-19頁)</option>\n                        <option value="8">第 08 關 (第20-21頁)</option>\n                        <option value="9">第 09 關 (第22-23頁)</option>\n                        <option value="10">第 10 關 (第24-25頁)</option>\n                        <option value="11">第 11 關 (第26-27頁)</option>\n                        <option value="12">第 12 關 (第28-29頁)</option>\n                        <option value="13">第 13 關 (第30-31頁)</option>\n                        <option value="14">第 14 關 (第32-33頁)</option>\n                        <option value="15">第 15 關 (第34-35頁)</option>\n                        <option value="16">第 16 關 (第36-37頁)</option>\n                        <option value="17">第 17 關 (第38-39頁)</option>\n                        <option value="18">第 18 關 (第40-41頁)</option>\n                        <option value="19">第 19 關 (第42-43頁)</option>\n                        <option value="20">第 20 關 (第44-45頁)</option>\n                        <option value="21">第 21 關 (第46-47頁)</option>\n                        <option value="22">第 22 關 (第48-49頁)</option>\n                        <option value="23">第 23 關 (第50-51頁)</option>\n                        <option value="24">第 24 關 (第52-53頁)</option>\n                        <option value="25">第 25 關 (第54-55頁)</option>\n                        <option value="26">第 26 關 (第56-57頁)</option>\n                        <option value="27">第 27 關 (第58-59頁)</option>\n                        <option value="28">第 28 關 (第60-61頁)</option>\n                        <option value="29">第 29 關 (第62-63頁)</option>\n                        <option value="30">第 30 關 (第64-65頁)</option>\n                        <option value="31">第 31 關 (第66-67頁)</option>\n                        <option value="32">第 32 關 (第68-69頁)</option>\n                        <option value="33">第 33 關 (第70-71頁)</option>\n                        <option value="34">第 34 關 (第72-73頁)</option>\n                        <option value="35">第 35 關 (第74-75頁)</option>\n                        <option value="36">第 36 關 (第76-77頁)</option>\n                        <option value="37">第 37 關 (第78-79頁)</option>\n                        <option value="38">第 38 關 (第80-81頁)</option>\n                        <option value="39">第 39 關 (第82-83頁)</option>\n                        <option value="40">第 40 關 (第84-85頁)</option>\n                        <option value="41">第 41 關 (第86-87頁)</option>\n                        <option value="42">第 42 關 (第88-89頁)</option>\n                        <option value="43">第 43 關 (第90-91頁)</option>\n                        <option value="44">第 44 關 (第92-93頁)</option>\n                        <option value="45">第 45 關 (第94-95頁)</option>\n                        <option value="46">第 46 關 (第96-97頁)</option>\n                        <option value="47">第 47 關 (第98-99頁)</option>\n                        <option value="48">第 48 關 (第100-101頁)</option>\n                        <option value="49">第 49 關 (第102-104頁)</option>
+                    </select>
+                    <input type="text" class="search-box" id="searchBox" placeholder="搜尋座號 (例如: 12)..." oninput="filterData()" style="padding: 10px 15px; width: 180px;">
                 </div>
             </div>
 
             <div class="table-responsive">
                 <table>
                     <thead>
-                        <tr>
-                            <th style="width: 15%;">年級</th>
-                            <th style="width: 15%;">座號</th>
-                            <th style="width: 25%;">目前解鎖進度</th>
-                            <th style="width: 22%;">第一關歷次成績</th>
-                            <th style="width: 23%;">第二關歷次成績</th>
+                        <tr id="tableHeaders">
+                            <!-- Headers dynamically rendered in JS -->
                         </tr>
                     </thead>
                     <tbody id="studentTableBody">
@@ -261,8 +260,14 @@
 
         let db = null;
         let activeGrade = 2;
+        let selectedView = "all"; // "all" or level index 1-49
         let rawStudents = {};
         let rawScores = {};
+
+        function switchLevelView() {
+            selectedView = document.getElementById("levelViewSelect").value;
+            renderTable();
+        }
 
         // Check config and init
         if (firebaseConfig.apiKey === "YOUR_API_KEY") {
