@@ -369,7 +369,6 @@
         function filterData() {
             renderTable();
         }
-
         function renderTable() {
             const tbody = document.getElementById("studentTableBody");
             tbody.innerHTML = "";
@@ -378,16 +377,33 @@
             const gradeKey = `grade_${activeGrade}`;
             const gradeStudents = rawStudents[gradeKey] || {};
 
-            // Prepare scores map for fast lookup
+            // Render table headers dynamically based on selected view
+            const headersRow = document.getElementById("tableHeaders");
+            if (selectedView === "all") {
+                headersRow.innerHTML = `
+                    <th style="width: 15%;">年級</th>
+                    <th style="width: 15%;">座號</th>
+                    <th style="width: 30%;">目前解鎖進度</th>
+                    <th style="width: 40%;">已通過關卡比例</th>
+                `;
+            } else {
+                headersRow.innerHTML = `
+                    <th style="width: 15%;">年級</th>
+                    <th style="width: 15%;">座號</th>
+                    <th style="width: 25%;">目前解鎖進度</th>
+                    <th style="width: 20%;">本關通關狀態</th>
+                    <th style="width: 25%;">本關歷次小考成績</th>
+                `;
+            }
+
+            // Prepare scores list
             const scoreList = [];
             for (let id in rawScores) {
                 scoreList.push(rawScores[id]);
             }
 
-            // We generate the list of all 40 seats
             let rowsCount = 0;
             for (let seat = 1; seat <= 40; seat++) {
-                // Filter by search query (seat number)
                 if (searchQuery && seat.toString() !== searchQuery) {
                     continue;
                 }
@@ -397,34 +413,62 @@
                 const studentProgress = gradeStudents[seatKey] || { unlocked_level: 1 };
                 const unlocked = studentProgress.unlocked_level || 1;
 
-                // Find scores for this seat
-                const l1Scores = [];
-                const l2Scores = [];
-
-                scoreList.forEach(s => {
-                    if (s.grade === activeGrade && s.seat_no === seat) {
-                        if (s.level === 1) l1Scores.push(s.score);
-                        if (s.level === 2) l2Scores.push(s.score);
-                    }
-                });
-
                 const tr = document.createElement("tr");
 
-                const renderPills = (scores) => {
-                    if (scores.length === 0) return '<span class="no-data">尚未作答</span>';
-                    return scores.map(score => {
-                        const isPass = score >= 85;
-                        return `<span class="score-pill ${isPass ? 'pass' : 'fail'}">${score}分</span>`;
-                    }).join("");
-                };
+                if (selectedView === "all") {
+                    const passedCount = unlocked - 1;
+                    const completionPct = Math.round((passedCount / 49) * 100);
+                    
+                    tr.innerHTML = `
+                        <td><b>${activeGrade === 2 ? '二年級' : '三年級'}</b></td>
+                        <td><b>${seat.toString().padStart(2, '0')} 號</b></td>
+                        <td><span class="progress-badge">已解鎖第 ${unlocked} 關</span></td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div style="flex: 1; height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05);">
+                                    <div style="width: ${completionPct}%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 4px;"></div>
+                                </div>
+                                <span style="font-size: 0.85rem; font-weight: bold; min-width: 60px;">${passedCount} / 49 關</span>
+                            </div>
+                        </td>
+                    `;
+                } else {
+                    const targetLvl = parseInt(selectedView);
+                    const lvlScores = [];
+                    scoreList.forEach(s => {
+                        if (s.grade === activeGrade && s.seat_no === seat && s.level === targetLvl) {
+                            lvlScores.push(s.score);
+                        }
+                    });
 
-                tr.innerHTML = `
-                    <td><b>${activeGrade === 2 ? '二年級' : '三年級'}</b></td>
-                    <td><b>${seat.toString().padStart(2, '0')} 號</b></td>
-                    <td><span class="progress-badge">已解鎖第 ${unlocked} 關</span></td>
-                    <td>${renderPills(l1Scores)}</td>
-                    <td>${renderPills(l2Scores)}</td>
-                `;
+                    const isLvlPassed = unlocked > targetLvl;
+                    const isLvlUnlocked = unlocked >= targetLvl;
+                    
+                    let statusBadge = "";
+                    if (isLvlPassed) {
+                        statusBadge = '<span style="color: var(--success); font-weight: bold; display: flex; align-items: center; gap: 4px;">✅ 已通關</span>';
+                    } else if (isLvlUnlocked) {
+                        statusBadge = '<span style="color: #fbbf24; font-weight: bold; display: flex; align-items: center; gap: 4px;">⚡ 挑戰中</span>';
+                    } else {
+                        statusBadge = '<span style="color: var(--text-muted); display: flex; align-items: center; gap: 4px;">🔒 未解鎖</span>';
+                    }
+
+                    const renderPills = (scores) => {
+                        if (scores.length === 0) return '<span class="no-data">尚未作答</span>';
+                        return scores.map(score => {
+                            const isPass = score >= 85;
+                            return `<span class="score-pill ${isPass ? 'pass' : 'fail'}">${score}分</span>`;
+                        }).join("");
+                    };
+
+                    tr.innerHTML = `
+                        <td><b>${activeGrade === 2 ? '二年級' : '三年級'}</b></td>
+                        <td><b>${seat.toString().padStart(2, '0')} 號</b></td>
+                        <td><span class="progress-badge">已解鎖第 ${unlocked} 關</span></td>
+                        <td>${statusBadge}</td>
+                        <td>${renderPills(lvlScores)}</td>
+                    `;
+                }
                 tbody.appendChild(tr);
             }
 
@@ -432,6 +476,7 @@
                 tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px;">無此座號的學生資料</td></tr>`;
             }
         }
+
     </script>
 </body>
 </html>
