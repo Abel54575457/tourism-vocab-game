@@ -9,6 +9,8 @@
     <!-- Load Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <!-- Load SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     
     <style>
         :root {
@@ -229,6 +231,7 @@
                         <option value="all">總覽 (所有學生目前進度)</option>\n                        <option value="1">第 01 關 (第06-07頁)</option>\n                        <option value="2">第 02 關 (第08-09頁)</option>\n                        <option value="3">第 03 關 (第10-11頁)</option>\n                        <option value="4">第 04 關 (第12-13頁)</option>\n                        <option value="5">第 05 關 (第14-15頁)</option>\n                        <option value="6">第 06 關 (第16-17頁)</option>\n                        <option value="7">第 07 關 (第18-19頁)</option>\n                        <option value="8">第 08 關 (第20-21頁)</option>\n                        <option value="9">第 09 關 (第22-23頁)</option>\n                        <option value="10">第 10 關 (第24-25頁)</option>\n                        <option value="11">第 11 關 (第26-27頁)</option>\n                        <option value="12">第 12 關 (第28-29頁)</option>\n                        <option value="13">第 13 關 (第30-31頁)</option>\n                        <option value="14">第 14 關 (第32-33頁)</option>\n                        <option value="15">第 15 關 (第34-35頁)</option>\n                        <option value="16">第 16 關 (第36-37頁)</option>\n                        <option value="17">第 17 關 (第38-39頁)</option>\n                        <option value="18">第 18 關 (第40-41頁)</option>\n                        <option value="19">第 19 關 (第42-43頁)</option>\n                        <option value="20">第 20 關 (第44-45頁)</option>\n                        <option value="21">第 21 關 (第46-47頁)</option>\n                        <option value="22">第 22 關 (第48-49頁)</option>\n                        <option value="23">第 23 關 (第50-51頁)</option>\n                        <option value="24">第 24 關 (第52-53頁)</option>\n                        <option value="25">第 25 關 (第54-55頁)</option>\n                        <option value="26">第 26 關 (第56-57頁)</option>\n                        <option value="27">第 27 關 (第58-59頁)</option>\n                        <option value="28">第 28 關 (第60-61頁)</option>\n                        <option value="29">第 29 關 (第62-63頁)</option>\n                        <option value="30">第 30 關 (第64-65頁)</option>\n                        <option value="31">第 31 關 (第66-67頁)</option>\n                        <option value="32">第 32 關 (第68-69頁)</option>\n                        <option value="33">第 33 關 (第70-71頁)</option>\n                        <option value="34">第 34 關 (第72-73頁)</option>\n                        <option value="35">第 35 關 (第74-75頁)</option>\n                        <option value="36">第 36 關 (第76-77頁)</option>\n                        <option value="37">第 37 關 (第78-79頁)</option>\n                        <option value="38">第 38 關 (第80-81頁)</option>\n                        <option value="39">第 39 關 (第82-83頁)</option>\n                        <option value="40">第 40 關 (第84-85頁)</option>\n                        <option value="41">第 41 關 (第86-87頁)</option>\n                        <option value="42">第 42 關 (第88-89頁)</option>\n                        <option value="43">第 43 關 (第90-91頁)</option>\n                        <option value="44">第 44 關 (第92-93頁)</option>\n                        <option value="45">第 45 關 (第94-95頁)</option>\n                        <option value="46">第 46 關 (第96-97頁)</option>\n                        <option value="47">第 47 關 (第98-99頁)</option>\n                        <option value="48">第 48 關 (第100-101頁)</option>\n                        <option value="49">第 49 關 (第102-104頁)</option>
                     </select>
                     <input type="text" class="search-box" id="searchBox" placeholder="搜尋座號 (例如: 12)..." oninput="filterData()" style="padding: 10px 15px; width: 180px;">
+                    <button onclick="exportToExcel()" style="background: var(--success); border: none; color: white; padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px;">📊 匯出 Excel</button>
                 </div>
             </div>
 
@@ -268,6 +271,66 @@
         let selectedView = "all"; // "all" or level index 1-49
         let rawStudents = {};
         let rawScores = {};
+
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                alert("Excel 匯出套件載入中，請稍後再試！");
+                return;
+            }
+
+            const scoreList = [];
+            for (let id in rawScores) {
+                scoreList.push(rawScores[id]);
+            }
+
+            const excelData = [];
+            
+            // Header Row
+            const headers = ["年級", "座號", "目前解鎖進度"];
+            for (let l = 1; l <= 49; l++) {
+                headers.push(`第 ${l} 關最高分`);
+            }
+            excelData.push(headers);
+
+            // Populate Student Data
+            for (let grade of [2, 3]) {
+                const gradeKey = `grade_${grade}`;
+                const gradeStudents = rawStudents[gradeKey] || {};
+
+                for (let seat = 1; seat <= 40; seat++) {
+                    const seatKey = `seat_${seat}`;
+                    const studentProgress = gradeStudents[seatKey] || { unlocked_level: 1 };
+                    const unlocked = studentProgress.unlocked_level || 1;
+
+                    const row = [
+                        grade === 2 ? "二年級" : "三年級",
+                        `${seat} 號`,
+                        `已解鎖第 ${unlocked} 關`
+                    ];
+
+                    // Find max score for each level 1-49
+                    for (let l = 1; l <= 49; l++) {
+                        const lvlScores = scoreList
+                            .filter(s => s.grade === grade && s.seat_no === seat && s.level === l)
+                            .map(s => s.score);
+                        
+                        if (lvlScores.length > 0) {
+                            row.push(Math.max(...lvlScores));
+                        } else {
+                            row.push(""); // Blank cell if not attempted
+                        }
+                    }
+                    excelData.push(row);
+                }
+            }
+
+            const worksheet = XLSX.utils.aoa_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "學生小考最高成績表");
+            
+            // Trigger browser download
+            XLSX.writeFile(workbook, "觀光餐旅單字小考最高成績表.xlsx");
+        }
 
         function switchLevelView() {
             selectedView = document.getElementById("levelViewSelect").value;
