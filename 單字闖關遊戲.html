@@ -542,7 +542,28 @@
         </div>
     </div>
 
-    <script>
+        <script>
+        // Remote error logger for debugging
+        window.onerror = function(message, source, lineno, colno, error) {
+            try {
+                const errData = {
+                    message: message,
+                    source: source,
+                    lineno: lineno,
+                    colno: colno,
+                    error: error ? error.stack : null,
+                    time: new Date().toISOString(),
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                };
+                fetch("https://tourism-vocab-game-default-rtdb.firebaseio.com/errors.json", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(errData)
+                });
+            } catch(e) {}
+            return false;
+        };
         // ======= 請在此處填入您的 Firebase 設定 =======
         const firebaseConfig = {
             apiKey: "AIzaSyAj1xkOZXY4tr2kSBgC1Om2uy_cjvdUncQ",
