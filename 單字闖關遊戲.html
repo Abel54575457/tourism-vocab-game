@@ -501,8 +501,11 @@
                 </div>
             </div>
 
-            <!-- Screen 3: Game Board -->
+                        <!-- Screen 3: Game Board -->
             <div id="gameScreen" style="display: none;">
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 12px; margin-top: -10px;">
+                    <span style="font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 4px; user-select: none;" onclick="confirmExit()">🚪 暫時離開</span>
+                </div>
                 <div class="status-bar">
                     <span class="badge" id="gameUserBadge">二年級 01 號</span>
                     <span class="badge" id="levelBadge">關卡 1</span>
@@ -10759,6 +10762,13 @@
             document.getElementById("gameScreen").style.display = "none";
             document.getElementById("resultScreen").style.display = "none";
         }
+                function confirmExit() {
+            if (confirm("您確定要暫時離開關卡嗎？目前的答題進度將不會被儲存。")) {
+                document.getElementById("gameScreen").style.display = "none";
+                showLevelScreen();
+            }
+        }
+
         function showLevelScreen() {
             // Retrieve progress from localStorage as initial fallback
             const localProgressKey = `unlocked_level_g${studentGrade}_s${studentSeat}`;
