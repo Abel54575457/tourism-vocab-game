@@ -10736,8 +10736,9 @@
                     showLevelScreen();
                 })
                 .catch(err => {
-                    console.error(err);
-                    alert("讀取雲端資料失敗，請確認 Firebase 設定與網路連線！");
+                    console.error("Firebase read failed, using offline fallback:", err);
+                    document.getElementById("loginScreen").style.display = "none";
+                    showLevelScreen(); // This will load offline progress from localStorage and render
                 });
             } else {
                 // Offline fallback (for preview/testing before config is set)
