@@ -10757,143 +10757,38 @@
             document.getElementById("gameScreen").style.display = "none";
             document.getElementById("resultScreen").style.display = "none";
         }
-
         function showLevelScreen() {
+            // Retrieve progress from localStorage as initial fallback
+            const localProgressKey = `unlocked_level_g${studentGrade}_s${studentSeat}`;
+            const localProgress = parseInt(localStorage.getItem(localProgressKey)) || 1;
+            unlockedLevel = localProgress;
+
             if (db) {
                 db.ref(`students/grade_${studentGrade}/seat_${studentSeat}`).once('value')
                 .then(snapshot => {
                     const val = snapshot.val();
                     if (val && val.unlocked_level) {
                         unlockedLevel = val.unlocked_level;
+                        // Keep localStorage in sync
+                        localStorage.setItem(localProgressKey, unlockedLevel);
                     }
                     renderLevels();
                     document.getElementById("levelScreen").style.display = "block";
-                    document.getElementById("gameScreen").style.display = "none";
-                    document.getElementById("resultScreen").style.display = "none";
+                })
+                .catch(err => {
+                    console.error("Firebase read failed, using offline progress:", err);
+                    renderLevels();
+                    document.getElementById("levelScreen").style.display = "block";
                 });
             } else {
+                // Offline mode
+                console.log("Running in offline fallback mode.");
                 renderLevels();
                 document.getElementById("levelScreen").style.display = "block";
-                document.getElementById("gameScreen").style.display = "none";
-                document.getElementById("resultScreen").style.display = "none";
             }
         }
 
-        function initRankingsListener() {
-            if (!db) return;
-            // Listen to real-time changes in all scores
-            db.ref("scores").on('value', snapshot => {
-                allScores = [];
-                const val = snapshot.val();
-                if (val) {
-                    for (let key in val) {
-                        allScores.push(val[key]);
-                    }
-                }
-                // If the user is currently on the level select screen, refresh it
-                if (document.getElementById("levelScreen").style.display === "block" || 
-                    document.getElementById("levelScreen").style.display === "") {
-                    renderLevels();
-                }
-            });
-        }
-
-        function getLevelRankInfo(lvlId) {
-            // Filter scores for the same grade and same level
-            const lvlScores = allScores.filter(s => s.grade === studentGrade && s.level === lvlId);
-            
-            // Find highest score for each student (seat) in the same grade
-            const studentMaxScores = {};
-            lvlScores.forEach(s => {
-                const seat = s.seat_no;
-                const score = s.score;
-                if (!studentMaxScores[seat] || score > studentMaxScores[seat]) {
-                    studentMaxScores[seat] = score;
-                }
-            });
-
-            const myMax = studentMaxScores[studentSeat];
-            const hasPlayed = (myMax !== undefined);
-
-            if (!hasPlayed) {
-                return { hasPlayed: false, rank: "-", maxScore: 0, class: "no-score" };
-            }
-
-            // Count how many other students have a strictly higher score than myMax
-            let higherCount = 0;
-            for (let seat in studentMaxScores) {
-                if (parseInt(seat) !== studentSeat && studentMaxScores[seat] > myMax) {
-                    higherCount++;
-                }
-            }
-            const myRank = higherCount + 1;
-
-            let rankClass = "rank-other";
-            if (myRank === 1) rankClass = "rank-gold";
-            else if (myRank === 2) rankClass = "rank-silver";
-            else if (myRank === 3) rankClass = "rank-bronze";
-
-            return {
-                hasPlayed: true,
-                rank: myRank,
-                maxScore: myMax,
-                class: rankClass
-            };
-        }
-        function renderLevels() {
-            const grid = document.getElementById("levelGrid");
-            grid.innerHTML = "";
-            const totalLevels = Object.keys(levels).length;
-
-            for (let lvl = 1; lvl <= totalLevels; lvl++) {
-                const data = levels[lvl];
-                const isLocked = lvl > unlockedLevel;
-
-                const card = document.createElement("div");
-                card.className = `level-card ${isLocked ? 'locked' : ''}`;
-                if (!isLocked) {
-                    card.onclick = () => startLevel(lvl);
-                }
-
-                // Get rank text for this level (Same-Grade PK)
-                const rankInfo = getLevelRankInfo(lvl);
-                let rankHtml = "";
-                if (!isLocked) {
-                    if (rankInfo.hasPlayed) {
-                        rankHtml = `<div class="rank-badge ${rankInfo.class}">🏆 同年級排名: 第 ${rankInfo.rank} 名 (${rankInfo.maxScore}分)</div>`;
-                    } else {
-                        rankHtml = `<div class="rank-badge no-score">🏆 同年級排名: 尚未挑戰</div>`;
-                    }
-                }
-
-                card.innerHTML = `
-                    <div>
-                        <div class="level-name">${data.title}</div>
-                        <div class="level-meta">包含 20 題 • 範圍: ${data.pages} ${isLocked ? ' (🔒 需前一關達 85 分以上)' : ''}</div>
-                        ${rankHtml}
-                    </div>
-                    ${isLocked ? '<div style="font-size: 1.3rem;">🔒</div>' : '<button class="level-btn">挑戰關卡</button>'}
-                `;
-                grid.appendChild(card);
-            }
-        }
-
-        function startLevel(lvlId) {
-            currentLevel = lvlId;
-            currentQuestionIdx = 0;
-            score = 0;
-            userChoicesDisabled = false;
-
-            document.getElementById("levelScreen").style.display = "none";
-            document.getElementById("gameScreen").style.display = "block";
-            document.getElementById("resultScreen").style.display = "none";
-
-            document.getElementById("levelBadge").innerText = `關卡 ${lvlId} (${levels[lvlId].pages})`;
-            updateScoreBadge();
-            showQuestion();
-        }
-
-        function updateScoreBadge() {
+function updateScoreBadge() {
             document.getElementById("scoreBadge").innerText = `得分: ${score} / 100`;
         }
 
@@ -10966,8 +10861,14 @@
                 }
             }, 1500);
         }
-
         function submitScore() {
+            // Save offline progress fallback locally if passed
+            const localProgressKey = `unlocked_level_g${studentGrade}_s${studentSeat}`;
+            if (score >= 85 && currentLevel === unlockedLevel) {
+                const nextLvl = unlockedLevel + 1;
+                localStorage.setItem(localProgressKey, nextLvl);
+            }
+
             if (db) {
                 // 1. Submit score history to /scores
                 db.ref("scores").push({
@@ -10993,11 +10894,14 @@
                 }
             } else {
                 // Offline fallback results
+                if (score >= 85 && currentLevel === unlockedLevel) {
+                    unlockedLevel++;
+                }
                 showResults(score >= 85);
             }
         }
 
-        function showResults(isPassed) {
+function showResults(isPassed) {
             document.getElementById("gameScreen").style.display = "none";
             document.getElementById("resultScreen").style.display = "block";
 
