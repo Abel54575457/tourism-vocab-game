@@ -253,6 +253,25 @@
     </div>
 
     <script>
+        // Verify password immediately on load
+        (function() {
+            const auth = localStorage.getItem("teacher_authenticated");
+            if (auth !== "true") {
+                const password = prompt("請輸入教師管理密碼以進入後端：");
+                if (password === "116") {
+                    localStorage.setItem("teacher_authenticated", "true");
+                } else {
+                    alert("密碼錯誤，拒絕存取！");
+                    window.location.href = "index.html";
+                    throw new Error("Unauthorized access");
+                }
+            }
+        })();
+
+        function logoutTeacher() {
+            localStorage.removeItem("teacher_authenticated");
+            window.location.href = "index.html";
+        }
         // ======= 請在此處填入您的 Firebase 設定 =======
         const firebaseConfig = {
             apiKey: "AIzaSyAj1xkOZXY4tr2kSBgC1Om2uy_cjvdUncQ",
