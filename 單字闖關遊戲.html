@@ -11207,6 +11207,130 @@ function showResults(isPassed) {
             showQuestion();
         }
 
+        // Leaderboard Modal JS
+        let lbFilter = "grade";
+
+        function openLeaderboardModal() {
+            document.getElementById("leaderboardModal").style.display = "flex";
+            renderLeaderboardModal();
+        }
+
+        function closeLeaderboardModal() {
+            document.getElementById("leaderboardModal").style.display = "none";
+        }
+
+        function switchLbTab(tab) {
+            lbFilter = tab;
+            const tabGrade = document.getElementById("lbTabGrade");
+            const tabAll = document.getElementById("lbTabAll");
+            if (tab === "grade") {
+                tabGrade.style.background = "var(--primary)";
+                tabGrade.style.color = "white";
+                tabAll.style.background = "transparent";
+                tabAll.style.color = "var(--text-muted)";
+            } else {
+                tabAll.style.background = "var(--primary)";
+                tabAll.style.color = "white";
+                tabGrade.style.background = "transparent";
+                tabGrade.style.color = "var(--text-muted)";
+            }
+            renderLeaderboardModal();
+        }
+
+        function renderLeaderboardModal() {
+            const tbody = document.getElementById("lbTableBody");
+            tbody.innerHTML = "";
+
+            // Calculate student rankings
+            const studentMap = {};
+            for (let g of [2, 3]) {
+                for (let s = 1; s <= 40; s++) {
+                    const key = `${g}_${s}`;
+                    studentMap[key] = {
+                        grade: g,
+                        seat_no: s,
+                        levelScores: {},
+                        totalScore: 0,
+                        completedCount: 0
+                    };
+                }
+            }
+
+            allScores.forEach(s => {
+                const g = s.grade;
+                const seat = s.seat_no;
+                const lvl = s.level;
+                const score = s.score;
+                
+                if (g && seat && lvl && (g === 2 || g === 3) && seat >= 1 && seat <= 40) {
+                    const key = `${g}_${seat}`;
+                    const student = studentMap[key];
+                    if (!student.levelScores[lvl] || score > student.levelScores[lvl]) {
+                        student.levelScores[lvl] = score;
+                    }
+                }
+            });
+
+            const list = [];
+            for (let key in studentMap) {
+                const student = studentMap[key];
+                let sum = 0;
+                let passed = 0;
+                for (let lvl in student.levelScores) {
+                    const maxScore = student.levelScores[lvl];
+                    sum += maxScore;
+                    if (maxScore >= 85) {
+                        passed++;
+                    }
+                }
+                student.totalScore = sum;
+                student.completedCount = passed;
+                
+                if (student.totalScore > 0) {
+                    list.push(student);
+                }
+            }
+
+            list.sort((a, b) => {
+                if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+                if (b.completedCount !== a.completedCount) return b.completedCount - a.completedCount;
+                if (a.grade !== b.grade) return a.grade - b.grade;
+                return a.seat_no - b.seat_no;
+            });
+
+            // Filter list
+            let filtered = list;
+            if (lbFilter === "grade") {
+                filtered = list.filter(s => s.grade === studentGrade);
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">尚無排行榜資料</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((s, index) => {
+                const rank = index + 1;
+                let rankHtml = `<span class="rank-cell-small">${rank}</span>`;
+                if (rank === 1) rankHtml = `<span class="rank-cell-small rank-small-1">1</span>`;
+                else if (rank === 2) rankHtml = `<span class="rank-cell-small rank-small-2">2</span>`;
+                else if (rank === 3) rankHtml = `<span class="rank-cell-small rank-small-3">3</span>`;
+
+                const isMe = (s.grade === studentGrade && s.seat_no === studentSeat);
+                const tr = document.createElement("tr");
+                if (isMe) {
+                    tr.className = "my-row-highlight";
+                }
+                tr.innerHTML = `
+                    <td style="text-align: center; padding: 10px; display: flex; justify-content: center; align-items: center; border-bottom: none; height: 38px;">${rankHtml}</td>
+                    <td style="padding: 10px; font-weight: ${isMe ? 'bold' : 'normal'};">${s.grade === 2 ? '二年級' : '三年級'}</td>
+                    <td style="padding: 10px; font-weight: ${isMe ? 'bold' : 'normal'};">${s.seat_no.toString().padStart(2, '0')} 號</td>
+                    <td style="text-align: right; padding: 10px; color: #fbbf24; font-weight: bold;">${s.totalScore}分</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
         // Auto-login on load if session exists
         window.onload = () => {
             const savedGrade = localStorage.getItem("studentGrade");
