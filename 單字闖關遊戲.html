@@ -470,6 +470,76 @@
             display: inline-block;
             animation: pulse 1.8s infinite;
         }
+
+        /* Leaderboard Modal CSS */
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #1e1b4b;
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .my-row-highlight {
+            background: rgba(79, 70, 229, 0.25) !important;
+            outline: 1.5px solid var(--primary);
+        }
+
+        .rank-cell-small {
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-size: 0.8rem;
+        }
+        .rank-small-1 { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid #fbbf24; }
+        .rank-small-2 { background: rgba(156, 163, 175, 0.2); color: #d1d5db; border: 1px solid #d1d5db; }
+        .rank-small-3 { background: rgba(180, 83, 9, 0.2); color: #f97316; border: 1px solid #f97316; }
+        
+        .lb-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .lb-table th {
+            padding: 10px;
+            font-size: 0.8rem;
+            background: rgba(255,255,255,0.04);
+            color: #c7d2fe;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            border-bottom: 2px solid rgba(255,255,255,0.08);
+        }
+        .lb-table td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85rem;
+        }
 </style>
 </head>
 <body>
@@ -510,7 +580,10 @@
             <div id="levelScreen" style="display: none;">
                 <div class="user-info-banner">
                     <span id="userInfoText">二年級 座號 01</span>
-                    <button class="level-btn" style="padding: 4px 8px; font-size: 0.75rem; background: transparent; border: 1px solid rgba(255,255,255,0.2); box-shadow: none;" onclick="logout()">切換帳號</button>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="level-btn" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.3); color: #fbbf24; box-shadow: none; display: flex; align-items: center; gap: 4px;" onclick="openLeaderboardModal()">🏆 榮譽榜</button>
+                        <button class="level-btn" style="padding: 4px 8px; font-size: 0.75rem; background: transparent; border: 1px solid rgba(255,255,255,0.2); box-shadow: none;" onclick="logout()">登出</button>
+                    </div>
                 </div>
                 <h1>關卡選擇</h1>
                 <div class="subtitle">需獲得 85 分以上才能解鎖下一關</div>
@@ -11145,5 +11218,37 @@ function showResults(isPassed) {
             }
         };
     </script>
+
+    <!-- Leaderboard Modal -->
+    <div id="leaderboardModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 25px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0;">
+                <h2 style="font-size: 1.4rem; font-weight: 800; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: center; gap: 8px;">🏆 總積分榮譽榜</h2>
+                <span class="close-btn" onclick="closeLeaderboardModal()" style="color: var(--text-muted); font-size: 1.8rem; font-weight: bold; cursor: pointer; line-height: 1;">&times;</span>
+            </div>
+            
+            <div class="leaderboard-tabs" style="display: flex; background: rgba(255, 255, 255, 0.05); padding: 4px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 15px; flex-shrink: 0;">
+                <button id="lbTabGrade" class="tab-btn active" style="flex: 1; background: var(--primary); color: white; border: none; padding: 8px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.85rem;" onclick="switchLbTab('grade')">同年級排行</button>
+                <button id="lbTabAll" class="tab-btn" style="flex: 1; background: transparent; color: var(--text-muted); border: none; padding: 8px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.85rem;" onclick="switchLbTab('all')">全校總排行</button>
+            </div>
+            
+            <div class="table-responsive" style="flex: 1; overflow-y: auto;">
+                <table class="lb-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%; text-align: center;">名次</th>
+                            <th style="width: 35%;">班級年級</th>
+                            <th style="width: 25%;">座號</th>
+                            <th style="width: 25%; text-align: right;">總積分</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lbTableBody">
+                        <!-- Rankings dynamic rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
 </body>
 </html>
