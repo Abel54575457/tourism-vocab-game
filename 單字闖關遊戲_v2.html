@@ -574,6 +574,7 @@
                 </div>
 
                 <button class="action-btn" onclick="login()">登入並開始挑戰</button>
+                <button type="button" class="action-btn" onclick="loginAsGuest()" style="margin-top: 12px; background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.25) 100%); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24; box-shadow: none; display: flex; align-items: center; justify-content: center; gap: 8px;">✨ 訪客快速試玩體驗 (免座號 ‧ 全關卡解鎖)</button>
             </div>
 
             <!-- Screen 2: Level Selector -->
@@ -10833,10 +10834,37 @@
             opt.innerText = `${i} 號`;
             seatSelect.appendChild(opt);
         }
+        const optGuest = document.createElement("option");
+        optGuest.value = "guest";
+        optGuest.innerText = "✨ 訪客試玩體驗 (免座號)";
+        seatSelect.appendChild(optGuest);
+
+        function loginAsGuest() {
+            document.getElementById("seatSelect").value = "guest";
+            login();
+        }
 
         function login() {
-            studentGrade = parseInt(document.getElementById("gradeSelect").value);
-            studentSeat = parseInt(document.getElementById("seatSelect").value);
+            const seatVal = document.getElementById("seatSelect").value;
+            studentGrade = parseInt(document.getElementById("gradeSelect").value) || 3;
+
+            if (seatVal === "guest") {
+                studentSeat = "guest";
+                const userStr = `✨ 訪客試玩體驗 (${studentGrade === 2 ? '二年級' : '三年級'})`;
+                document.getElementById("userInfoText").innerText = userStr;
+                document.getElementById("gameUserBadge").innerText = userStr;
+                document.getElementById("resultUserText").innerText = userStr;
+
+                localStorage.setItem("studentGrade", studentGrade);
+                localStorage.setItem("studentSeat", "guest");
+
+                unlockedLevel = 49; // 訪客模式全關卡解鎖自由試玩
+                document.getElementById("loginScreen").style.display = "none";
+                showLevelScreen();
+                return;
+            }
+
+            studentSeat = parseInt(seatVal);
 
             const userStr = `${studentGrade === 2 ? '二年級' : '三年級'} 座號 ${studentSeat.toString().padStart(2, '0')} 號`;
             document.getElementById("userInfoText").innerText = userStr;
@@ -11013,6 +11041,10 @@ function updateScoreBadge() {
             }, 1500);
         }
         function submitScore() {
+            if (studentSeat === "guest") {
+                showResultScreen();
+                return;
+            }
             // Save offline progress fallback locally if passed
             const localProgressKey = `unlocked_level_g${studentGrade}_s${studentSeat}`;
             if (score >= 85 && currentLevel === unlockedLevel) {
@@ -11333,8 +11365,17 @@ function showResults(isPassed) {
 
         // Auto-login on load if session exists
         window.onload = () => {
-            const savedGrade = localStorage.getItem("studentGrade");
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get("guest") === "1") {
+                loginAsGuest();
+                return;
+            }
             const savedSeat = localStorage.getItem("studentSeat");
+            if (savedSeat === "guest") {
+                loginAsGuest();
+                return;
+            }
+            const savedGrade = localStorage.getItem("studentGrade");
             if (savedGrade && savedSeat) {
                 document.getElementById("gradeSelect").value = savedGrade;
                 document.getElementById("seatSelect").value = savedSeat;
