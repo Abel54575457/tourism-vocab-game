@@ -10862,6 +10862,22 @@
                 document.getElementById("loginScreen").style.display = "none";
                 showLevelScreen();
                 return;
+            } else if (seatVal.startsWith("ext_")) {
+                studentSeat = seatVal;
+                const extSchool = localStorage.getItem("externalSchool") || "跨校聯賽";
+                const extName = localStorage.getItem("externalName") || seatVal.replace("ext_", "");
+                const userStr = `🏫 ${extSchool} ‧ ${extName}`;
+                document.getElementById("userInfoText").innerText = userStr;
+                document.getElementById("gameUserBadge").innerText = userStr;
+                document.getElementById("resultUserText").innerText = userStr;
+
+                localStorage.setItem("studentGrade", studentGrade);
+                localStorage.setItem("studentSeat", seatVal);
+
+                unlockedLevel = 49;
+                document.getElementById("loginScreen").style.display = "none";
+                showLevelScreen();
+                return;
             }
 
             studentSeat = parseInt(seatVal);
@@ -11042,6 +11058,21 @@ function updateScoreBadge() {
         }
         function submitScore() {
             if (studentSeat === "guest") {
+                showResultScreen();
+                return;
+            }
+            if (typeof studentSeat === 'string' && studentSeat.startsWith("ext_")) {
+                if (db) {
+                    db.ref("scores").push({
+                        grade: studentGrade,
+                        seat_no: 99,
+                        external_school: localStorage.getItem("externalSchool") || "跨校聯賽",
+                        external_name: localStorage.getItem("externalName") || studentSeat.replace("ext_", ""),
+                        level: currentLevel,
+                        score: score,
+                        completed_at: firebase.database.ServerValue.TIMESTAMP
+                    });
+                }
                 showResultScreen();
                 return;
             }
@@ -11373,6 +11404,18 @@ function showResults(isPassed) {
             const savedSeat = localStorage.getItem("studentSeat");
             if (savedSeat === "guest") {
                 loginAsGuest();
+                return;
+            }
+            if (savedSeat && savedSeat.startsWith("ext_")) {
+                let opt = document.querySelector(`option[value="${savedSeat}"]`);
+                if (!opt) {
+                    opt = document.createElement("option");
+                    opt.value = savedSeat;
+                    opt.innerText = `🏫 外校參賽：${localStorage.getItem("externalName") || savedSeat.replace("ext_", "")}`;
+                    seatSelect.appendChild(opt);
+                }
+                seatSelect.value = savedSeat;
+                login();
                 return;
             }
             const savedGrade = localStorage.getItem("studentGrade");
